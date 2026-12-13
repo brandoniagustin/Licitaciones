@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licitaciones · Tesoro y ONs · @brandoniagustin</title>
+<style>
+  :root{--bg:#0d1117;--panel:#151b23;--panel2:#1b222c;--line:#2a333f;--txt:#e6edf3;--mut:#8b97a6;--up:#2fbf71;--down:#f0616d;--acc:#d6a84b;
+        --c-fija:#5b9cf0;--c-cer:#2fbf71;--c-tamar:#b07cf0;--c-dual:#e08a3c;--c-dl:#d6a84b;--c-usd:#3cc4c9;--c-otro:#8b97a6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+  a{color:inherit}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 28px 18px;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:24px;letter-spacing:.2px}
+  header .sub{color:var(--mut);font-size:14px;margin-left:10px}
+  header .hora{color:var(--mut);font-size:13px}
+  header .hora b{color:var(--txt)}
+  .saltos{display:flex;gap:8px;padding:14px 28px 0}
+  .saltos a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;text-decoration:none;color:var(--mut)}
+  .saltos a:hover{color:var(--txt);border-color:var(--acc)}
+  section.bloque{padding:18px 28px 6px}
+  h2.sec{display:flex;align-items:center;gap:10px;margin:6px 0 14px;font-size:15px;letter-spacing:1px;text-transform:uppercase}
+  h2.sec small{color:var(--mut);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+  .card h3{margin:0 0 10px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h3 .der{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+  .grande{font-size:26px;font-weight:700;margin:2px 0 4px}
+  .mut{color:var(--mut)} .chico{font-size:12.5px}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 4px}
+  .kpi{background:var(--panel2);border-radius:10px;padding:10px 12px}
+  .kpi span{display:block;color:var(--mut);font-size:11.5px}
+  .kpi b{display:block;font-size:18px;margin-top:3px}
+  .crono{display:flex;gap:8px;margin:12px 0 6px}
+  .paso{flex:1;background:var(--panel2);border-radius:10px;padding:9px 10px;border-top:3px solid var(--line)}
+  .paso.hoy{border-top-color:var(--acc)} .paso.pas{opacity:.55}
+  .paso span{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+  .paso b{display:block;font-size:15px;margin-top:2px}
+  .nota{background:var(--panel2);border-left:3px solid var(--acc);border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.5;margin-top:8px}
+  .lista-ins{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+  .lista-ins li{display:flex;align-items:center;gap:8px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--mut);font-weight:600;font-size:11.5px;text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:7px 8px;border-bottom:1px solid #212935;text-align:right;white-space:nowrap}
+  th:first-child,td:first-child,th.iz,td.iz{text-align:left}
+  tbody tr:hover{background:#18202a}
+  .tk{font-weight:700;letter-spacing:.3px}
+  .tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;color:#0b1220;white-space:nowrap}
+  .t-fija{background:var(--c-fija)} .t-cer{background:var(--c-cer)} .t-tamar{background:var(--c-tamar)} .t-dual{background:var(--c-dual)}
+  .t-dl{background:var(--c-dl)} .t-usd{background:var(--c-usd)} .t-otro{background:var(--c-otro)}
+  .est{font-size:11px;color:var(--mut)} .est.n{color:var(--acc)}
+  .scroll{overflow-x:auto}
+  .barras{width:100%;height:170px;display:block}
+  .leyenda{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:4px 0 8px}
+  .leyenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .hist tr.lic{cursor:pointer}
+  .hist tr.det td{background:#111720;padding:4px 10px 10px;white-space:normal}
+  .hist tr.det table{font-size:12.5px}
+  .flecha{display:inline-block;width:12px;color:var(--mut);transition:transform .15s}
+  tr.abierta .flecha{transform:rotate(90deg)}
+  .conv{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  .susc{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .em{background:var(--panel2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--up)}
+  .em.sus{border-left-color:var(--down)} .em.col{border-left-color:var(--line);opacity:.8}
+  .em .top{display:flex;align-items:center;gap:8px}
+  .em .top b{font-size:14px}
+  .estado{margin-left:auto;font-size:11px;font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:999px;background:#1f3a2b;color:var(--up)}
+  .em.sus .estado{background:#3a1f24;color:var(--down)} .em.col .estado{background:#232b36;color:var(--mut)}
+  .em .tt{font-size:12.5px;color:var(--mut);line-height:1.4}
+  .docs{display:flex;flex-wrap:wrap;gap:6px}
+  .docs a{font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--txt)}
+  .docs a:hover{border-color:var(--acc)}
+  .filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+  .chip{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#0b1220;font-weight:700}
+  .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+  input.buscar{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 10px;font-size:13px;min-width:200px;margin-left:auto}
+  .tablaons{max-height:520px;overflow:auto}
+  .tablaons thead th{position:sticky;top:0;background:var(--panel)}
+  .reg{font-size:11px;color:var(--mut)} .reg.p{color:var(--c-tamar)}
+  .vacio{color:var(--mut);font-size:13px;padding:10px 0}
+  .totons{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:0 0 10px}
+  .totons b{color:var(--txt)}
+  footer{color:var(--mut);font-size:12px;padding:16px 28px 28px;line-height:1.6}
+  @media (max-width:1000px){ .grid2{grid-template-columns:1fr} section.bloque,.saltos{padding-left:16px;padding-right:16px} header{padding:18px 16px 14px}
+    header .sub{display:block;margin:4px 0 0} .kpis{grid-template-columns:repeat(2,1fr)} input.buscar{margin-left:0;width:100%} footer{padding:16px} }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 style="display:inline">Licitaciones</h1><span class="sub">Tesoro Nacional y emisiones de obligaciones negociables</span></div>
+  <div class="hora">Actualizado <b id="hora">—</b></div>
+</header>
+<nav class="saltos"><a href="#tesoro">🏛️ Tesoro</a><a href="#ons">🏢 ONs</a></nav>
+
+<section class="bloque" id="tesoro">
+  <h2 class="sec">🏛️ Licitaciones del Tesoro <small>Secretaría de Finanzas · montos en millones</small></h2>
+  <div class="grid2">
+    <div class="card" id="proxima"><h3>Próxima licitación</h3><div class="vacio">Cargando…</div></div>
+    <div class="card" id="ultima"><h3>Última licitación</h3><div class="vacio">Cargando…</div></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3>Instrumentos adjudicados <span class="der mut chico" id="ult-fecha"></span></h3>
+    <div class="scroll" id="ult-tabla"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3>Historial <span class="der mut chico">Tocá una licitación para ver sus instrumentos</span></h3>
+    <div class="leyenda"><span><i style="background:#3a4656"></i>Ofertado</span><span><i style="background:var(--acc)"></i>Adjudicado</span><span>· billones de pesos (valor efectivo)</span></div>
+    <svg class="barras" id="barras" viewBox="0 0 1000 170" preserveAspectRatio="none"></svg>
+    <div class="scroll"><table class="hist" id="hist"></table></div>
+  </div>
+</section>
+
+<section class="bloque" id="ons">
+  <h2 class="sec">🏢 Obligaciones negociables <small>avisos en BYMA · colocaciones informadas a la CNV</small></h2>
+  <div class="card">
+    <h3>Suscripciones abiertas <span class="der mut chico">últimos 21 días</span></h3>
+    <div class="susc" id="susc"><div class="vacio">Cargando…</div></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3>Colocaciones</h3>
+    <div class="filtros" id="filtros">
+      <button class="chip on" data-r="">Todas</button><button class="chip" data-r="General">Régimen general</button><button class="chip" data-r="PyME">PyME</button>
+      <span class="sep"></span>
+      <button class="chip on" data-m="">Ambas monedas</button><button class="chip" data-m="ARS">Pesos</button><button class="chip" data-m="USD">Dólares</button>
+      <input class="buscar" id="buscar" placeholder="Buscar emisora…">
+    </div>
+    <div class="totons" id="totons"></div>
+    <div class="tablaons"><table id="colocs"></table></div>
+  </div>
+</section>
+
+<footer>
+  Fuentes: Secretaría de Finanzas (argentina.gob.ar) para cronograma, llamados y resultados del Tesoro; BYMA para los avisos de suscripción y resultado de ONs; CNV para las colocaciones.
+  Se actualiza cada hora en días hábiles. Información pública, no constituye recomendación de inversión.
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const nf = (v, d=0) => v==null||isNaN(v) ? "—" : v.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"];
+const fd = iso => { if(!iso) return "—"; const [a,m,d]=iso.slice(0,10).split("-"); return `${+d} ${MES[m-1]} ${a}`; };
+const fdc = iso => { const [a,m,d]=iso.slice(0,10).split("-"); return `${+d} ${MES[m-1]}`; };
+const dow = iso => DIAS[new Date(iso.slice(0,10)+"T12:00:00").getDay()];
+const hoyISO = () => new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+const TAG = {"Tasa fija":"t-fija","CER":"t-cer","TAMAR":"t-tamar","Dual CER/TAMAR":"t-dual","Dólar linked":"t-dl","Dólares":"t-usd"};
+const tag = t => `<span class="tag ${TAG[t]||"t-otro"}">${t==="Dual CER/TAMAR"?"Dual":t}</span>`;
+const bill = m => m==null ? "—" : "$ " + nf(m/1e6, 2) + " bill.";
+const esc = s => (s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const insNombre = i => i.ticker ? `<span class="tk">${i.ticker}</span>` : `<span class="tk">${i.clase}</span>`;
+const vto = i => `<span class="mut chico">${i.ticker?i.clase+" · ":""}vto. ${fd(i.vencimiento)}</span>`;
+const corte = i => i.tem!=null ? nf(i.tem,2)+"% TEM" : i.precio!=null ? (i.usd?"US$ ":"$ ")+nf(i.precio,2) : "—";
+const mon = (v,usd) => v==null ? "—" : (usd?"US$ ":"$ ")+nf(v);
+
+async function cargar(n){ try{ const r=await fetch(`data/${n}.json?t=${Date.now()}`); return r.ok? await r.json(): null; }catch(e){ return null; } }
+
+function tesoro(T){
+  const hoy = hoyISO(), cal = (T.calendario||[]).slice().sort((a,b)=>a.fecha<b.fecha?-1:1);
+  const res = (T.resultados||[]).filter(r=>!r.conversion && !r.segunda_vuelta && r.instrumentos.length);
+  // ---- próxima
+  const prox = cal.find(e=>e.tipo==="licitacion" && e.fecha>=hoy);
+  let h = `<h3>Próxima licitación</h3>`;
+  if(prox){
+    const ll = cal.filter(e=>e.tipo==="llamado" && e.fecha<=prox.fecha).pop();
+    const lq = cal.find(e=>e.tipo==="liquidacion" && e.fecha>=prox.fecha);
+    const falta = Math.round((new Date(prox.fecha+"T12:00:00")-new Date(hoy+"T12:00:00"))/864e5);
+    h += `<div class="grande">${dow(prox.fecha)} ${fd(prox.fecha)}</div>
+          <div class="mut chico">${falta===0?"Hoy · las ofertas cierran a las 15 hs":falta===1?"Mañana":"Faltan "+falta+" días"}</div>
+          <div class="crono">${[["Llamado",ll],["Licitación",prox],["Liquidación",lq]].map(([n,e])=>e?`<div class="paso ${e.fecha===hoy?"hoy":e.fecha<hoy?"pas":""}"><span>${n}</span><b>${dow(e.fecha)} ${fdc(e.fecha)}</b></div>`:"").join("")}</div>`;
+    const lla = (T.llamados||[]).find(l=>l.licitacion===prox.fecha);
+    if(lla && lla.instrumentos.length){
+      h += `<div class="chico mut" style="margin-top:10px">Instrumentos ofrecidos</div><ul class="lista-ins">` +
+           lla.instrumentos.map(i=>`<li>${tag(i.tipo)} ${insNombre(i)} ${vto(i)} <span class="est ${i.estado==="nuevo"?"n":""}">${i.estado||""}</span></li>`).join("") + `</ul>
+           <div class="chico" style="margin-top:8px"><a href="${lla.url}" target="_blank" rel="noopener">Ver el llamado completo ↗</a></div>`;
+    } else h += `<div class="nota">El llamado con los instrumentos se publica dos días hábiles antes de la licitación${ll?` (el ${dow(ll.fecha)} ${fdc(ll.fecha)})`:""}.</div>`;
+  } else {
+    const anio = +hoy.slice(0,4);
+    const quedanAnio = cal.some(e=>e.fecha.startsWith(String(anio+1)));
+    h += `<div class="grande">Sin fecha</div><div class="nota">${quedanAnio
+        ? "No hay licitaciones pendientes en el cronograma publicado."
+        : `Ya se hizo la última licitación de ${anio}. Finanzas todavía no publicó el cronograma ${anio+1}; aparece acá apenas salga.`}</div>`;
+    const ult = cal.filter(e=>e.tipo==="liquidacion" && e.fecha>=hoy)[0];
+    if(ult) h += `<div class="crono"><div class="paso hoy"><span>Liquidación pendiente</span><b>${dow(ult.fecha)} ${fdc(ult.fecha)}</b></div></div>`;
+  }
+  $("#proxima").innerHTML = h;
+  // ---- última
+  const u = res[0];
+  if(!u){ $("#ultima").innerHTML = `<h3>Última licitación</h3><div class="vacio">Sin datos todavía.</div>`; return; }
+  const t = u.totales||{};
+  $("#ultima").innerHTML = `<h3>Última licitación <span class="der"><a class="chico mut" href="${u.url}" target="_blank" rel="noopener">comunicado ↗</a></span></h3>
+    <div class="grande">${dow(u.fecha)} ${fd(u.fecha)}</div>
+    <div class="kpis">
+      <div class="kpi"><span>Ofertas</span><b>${nf(t.ofertas)}</b></div>
+      <div class="kpi"><span>Ofertado (VE)</span><b>${bill(t.ve_ofertado)}</b></div>
+      <div class="kpi"><span>Adjudicado (VE)</span><b>${bill(t.ve_adjudicado)}</b></div>
+      <div class="kpi"><span>Ofertado / adjudicado</span><b>${t.cobertura?nf(t.cobertura,2)+"x":"—"}</b></div>
+    </div>
+    <div class="chico mut" style="margin-top:8px">${u.instrumentos.length} instrumentos · ${u.instrumentos.filter(i=>i.estado==="nuevo").length} nuevos</div>`;
+  $("#ult-fecha").textContent = fd(u.fecha);
+  $("#ult-tabla").innerHTML = tablaIns(u.instrumentos);
+  // ---- historial
+  barras(res.slice(0,24).reverse());
+  const filas = (T.resultados||[]).filter(r=>r.instrumentos.length);
+  $("#hist").innerHTML = `<thead><tr><th>Fecha</th><th class="iz">Tipo</th><th>Instrumentos</th><th>Ofertas</th><th>VE ofertado</th><th>VE adjudicado</th><th>Ofert./adj.</th></tr></thead><tbody>` +
+    filas.map((r,k)=>{ const t=r.totales||{};
+      return `<tr class="lic" data-k="${k}"><td><span class="flecha">▸</span> ${fd(r.fecha)}</td>
+        <td class="iz">${r.conversion?'<span class="conv">Conversión</span>':r.segunda_vuelta?'<span class="conv">2ª vuelta</span>':'<span class="mut chico">Por efectivo</span>'}</td>
+        <td>${[...new Set(r.instrumentos.map(i=>i.tipo))].map(tag).join(" ")}</td>
+        <td>${nf(t.ofertas)}</td><td>${bill(t.ve_ofertado)}</td><td>${bill(t.ve_adjudicado)}</td><td>${t.cobertura?nf(t.cobertura,2)+"x":"—"}</td></tr>
+        <tr class="det" data-d="${k}" hidden><td colspan="7">${tablaIns(r.instrumentos)}</td></tr>`; }).join("") + `</tbody>`;
+  $("#hist").onclick = e => { const tr=e.target.closest("tr.lic"); if(!tr) return; const d=$(`#hist tr[data-d="${tr.dataset.k}"]`); d.hidden=!d.hidden; tr.classList.toggle("abierta",!d.hidden); };
+}
+
+function tablaIns(L){
+  return `<table><thead><tr><th>Instrumento</th><th class="iz">Tipo</th><th class="iz"></th><th>VNO ofertado</th><th>VNO adjudicado</th><th>VE adjudicado</th><th>Corte</th><th>TIREA</th></tr></thead><tbody>` +
+    L.map(i=>`<tr><td>${insNombre(i)} ${vto(i)}</td><td class="iz">${tag(i.tipo)}</td><td class="iz"><span class="est ${i.estado==="nuevo"?"n":""}">${i.estado||""}</span></td>
+      <td>${mon(i.vno_ofertado,i.usd)}</td><td>${mon(i.vno_adjudicado,i.usd)}</td><td>${mon(i.ve_adjudicado,false)}</td>
+      <td>${corte(i)}</td><td>${i.tirea!=null?nf(i.tirea,2)+"%":"—"}</td></tr>`).join("") + `</tbody></table>`;
+}
+
+function barras(R){
+  const W=1000,H=170,pb=22,pt=14, n=R.length; if(!n){ $("#barras").innerHTML=""; return; }
+  const max = Math.max(...R.map(r=>r.totales.ve_ofertado||0))*1.08, bw=W/n;
+  const y = v => H-pb-(v/max)*(H-pb-pt);
+  $("#barras").innerHTML = R.map((r,k)=>{ const x=k*bw, o=r.totales.ve_ofertado||0, a=r.totales.ve_adjudicado||0;
+    return `<g><title>${fd(r.fecha)} · ofertado ${bill(o)} · adjudicado ${bill(a)}</title>
+      <rect x="${x+bw*.14}" y="${y(o)}" width="${bw*.72}" height="${H-pb-y(o)}" rx="3" fill="#3a4656"/>
+      <rect x="${x+bw*.26}" y="${y(a)}" width="${bw*.48}" height="${H-pb-y(a)}" rx="2" fill="#d6a84b"/>
+      <text x="${x+bw/2}" y="${H-6}" fill="#8b97a6" font-size="11" text-anchor="middle">${fdc(r.fecha)}</text>
+      <text x="${x+bw/2}" y="${y(o)-4}" fill="#8b97a6" font-size="10" text-anchor="middle">${nf(o/1e6,1)}</text></g>`; }).join("");
+}
+
+function suscripciones(S){
+  const E = (S&&S.emisiones)||[];
+  if(!E.length){ $("#susc").innerHTML = `<div class="vacio">No hay suscripciones de ONs abiertas en este momento.</div>`; return; }
+  E.sort((a,b)=>(!!a.resultado-!!b.resultado) || (a.avisos.at(-1).fecha<b.avisos.at(-1).fecha?1:-1));
+  const link = (d,txt) => d.pdf ? `<a href="${d.pdf}" target="_blank" rel="noopener">📄 ${txt}</a>`
+      : `<a href="https://open.bymadata.com.ar/#/relevant-facts" target="_blank" rel="noopener" title="El PDF se está copiando; mientras tanto está en BYMA">📄 ${txt} · BYMA</a>`;
+  $("#susc").innerHTML = E.map(e=>{ const col=!!e.resultado, sus=!col&&e.suspendida;
+    const av = e.avisos.slice().sort((a,b)=>a.fecha<b.fecha?-1:1);
+    return `<div class="em ${col?"col":sus?"sus":""}">
+      <div class="top"><b>${esc(e.emisor)}</b><span class="estado">${col?"Colocada":sus?"Suspendida":"Abierta"}</span></div>
+      <div class="tt">${esc(e.titulo.replace(/^(aviso )?(complementario|de suspensi[oó]n|de reanudaci[oó]n)[^-]*-\s*/i,"").replace(/ bajo el r[ée]gimen.*$/i," · régimen PyME/bajo impacto"))}</div>
+      <div class="chico mut">Primer aviso ${fd(av[0].fecha)}${col?` · resultado ${fd(e.resultado.fecha)}`:""}</div>
+      <div class="docs">${av.map(d=>link(d,d.tipo==="Aviso de suscripción"?"Aviso":d.tipo)).join("")}${col?link(e.resultado,"Resultado"):""}</div></div>`; }).join("");
+}
+
+let ONS=[], fR="", fM="", fQ="";
+function colocaciones(){
+  const L = ONS.filter(x=>(!fR||x.regimen===fR)&&(!fM||x.moneda===fM)&&(!fQ||(x.emisora+" "+x.clase).toLowerCase().includes(fQ)));
+  const suma = m => L.filter(x=>x.moneda===m&&x.monto).reduce((s,x)=>s+x.monto,0);
+  $("#totons").innerHTML = `<span><b>${L.length}</b> colocaciones</span><span>En pesos: <b>$ ${nf(suma("ARS")/1e6,0)} M</b></span><span>En dólares: <b>US$ ${nf(suma("USD")/1e6,1)} M</b></span>`;
+  $("#colocs").innerHTML = `<thead><tr><th>Fecha</th><th class="iz">Emisora</th><th class="iz">Clase / serie</th><th class="iz">Régimen</th><th>Monto</th><th>Vencimiento</th><th></th></tr></thead><tbody>` +
+    (L.length ? L.map(x=>`<tr><td>${fd(x.fecha)}</td><td class="iz"><b>${esc(x.emisora)}</b></td><td class="iz mut" title="${esc(x.clase)}">${esc(x.clase.length>48?x.clase.slice(0,46)+"…":x.clase)}</td>
+      <td class="iz"><span class="reg ${x.regimen==="PyME"?"p":""}">${x.regimen}</span></td>
+      <td>${x.monto?(x.moneda==="USD"?"US$ ":"$ ")+nf(x.monto/1e6,x.moneda==="USD"?2:1)+" M":'<span class="mut" title="La CNV todavía no informó el monto">a informar</span>'}</td>
+      <td>${fd(x.vencimiento)}</td><td>${x.url?`<a class="chico mut" href="${x.url}" target="_blank" rel="noopener">CNV ↗</a>`:""}</td></tr>`).join("")
+     : `<tr><td colspan="7" class="vacio">Sin colocaciones con ese filtro.</td></tr>`) + `</tbody>`;
+}
+$("#filtros").onclick = e => { const b=e.target.closest(".chip"); if(!b) return;
+  const k = "r" in b.dataset ? "r" : "m";
+  document.querySelectorAll(`#filtros .chip[data-${k}]`).forEach(c=>c.classList.toggle("on",c===b));
+  if(k==="r") fR=b.dataset.r; else fM=b.dataset.m; colocaciones(); };
+$("#buscar").oninput = e => { fQ=e.target.value.trim().toLowerCase(); colocaciones(); };
+
+async function todo(){
+  const [T,O,S] = await Promise.all([cargar("tesoro"),cargar("ons"),cargar("suscripciones")]);
+  if(T) tesoro(T); else { $("#proxima").innerHTML=`<h3>Próxima licitación</h3><div class="vacio">Sin datos todavía.</div>`; $("#ultima").innerHTML=`<h3>Última licitación</h3><div class="vacio">—</div>`; }
+  suscripciones(S);
+  ONS = (O&&O.colocaciones)||[]; colocaciones();
+  const act = [T,O,S].map(x=>x&&x.actualizado).filter(Boolean).sort().pop();
+  if(act){ const d=new Date(act); $("#hora").textContent = d.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/Argentina/Buenos_Aires"}); }
+}
+todo(); setInterval(todo, 10*60*1000);
+</script>
+<script src="/nav.js"></script>
+</body>
+</html>
