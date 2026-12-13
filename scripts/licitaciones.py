@@ -32,12 +32,20 @@ MES_CORTO = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 
              "sep": 9, "set": 9, "oct": 10, "nov": 11, "dic": 12}
 
 
+INICIO = time.time()
+PRESUPUESTO = 11 * 60          # segundos por corrida: lo que falte sigue en la próxima
+
+
 def ahora():
     return datetime.now(ART)
 
 
+def queda_tiempo(margen=0):
+    return time.time() - INICIO < PRESUPUESTO - margen
+
+
 def _get(url, **kw):
-    kw.setdefault("timeout", 40)
+    kw.setdefault("timeout", (10, 30))
     kw.setdefault("headers", UA)
     try:
         r = requests.get(url, **kw)
@@ -162,14 +170,18 @@ def parse_resultado(h, url, fecha):
     for t in tablas(h):
         cab = [c.upper() for c in t[0]]
         if not cab[0].strip() and len(cab) >= 2:          # cuadro de totales
+            # el primero es el de la licitación general; si hay otro (p. ej. BONAR en dólares) va aparte
+            dest = res["totales"] if "ofertas" not in res["totales"] else res.setdefault("totales_usd", {})
             for fila in t[1:]:
                 k, v = fila[0].upper(), fila[-1]
                 if "OFERTAS" in k:
-                    res["totales"]["ofertas"] = num(v)
+                    dest["ofertas"] = num(v)
                 elif "VE OFERTADO" in k:
-                    res["totales"]["ve_ofertado"] = num(v)
-                elif "EFECTIVO ADJUDICADO" in k:
-                    res["totales"]["ve_adjudicado"] = num(v)
+                    dest["ve_ofertado"] = num(v)
+                    if "USD" in v:
+                        dest["moneda"] = "USD"
+                elif "EFECTIVO ADJUDICADO" in k or "VE ADJUDICADO" in k:
+                    dest["ve_adjudicado"] = num(v)
             continue
         if "VNO OFERTADO" not in " ".join(cab) and "OFERTADO" not in " ".join(cab):
             continue
@@ -194,6 +206,7 @@ def parse_resultado(h, url, fecha):
             ins.update({
                 "usd": "USD" in (g(i_of) or ""),
                 "vno_ofertado": num(g(i_of)), "vno_adjudicado": num(g(i_adj)), "ve_adjudicado": num(g(i_ve)),
+                "ve_usd": "USD" in (g(i_ve) or ""),
                 "tem": num(g(i_tem)) if i_tem is not None else (num(corte) if corte and "%" in corte else None),
                 "precio": num(g(i_px)) if i_px is not None else (num(corte) if corte and "%" not in corte else None),
                 "tirea": num(g(i_tir)) if i_tir is not None else None,
@@ -201,6 +214,9 @@ def parse_resultado(h, url, fecha):
             res["instrumentos"].append(ins)
     if "ve_ofertado" in res["totales"] and res["totales"].get("ve_adjudicado"):
         res["totales"]["cobertura"] = round(res["totales"]["ve_ofertado"] / res["totales"]["ve_adjudicado"], 3)
+    u = res.get("totales_usd")
+    if u and u.get("ve_ofertado") and u.get("ve_adjudicado"):
+        u["cobertura"] = round(u["ve_ofertado"] / u["ve_adjudicado"], 3)
     return res
 
 
@@ -242,6 +258,7 @@ def noticias_finanzas(hasta, paginas=14):
     out = []
     for p in range(paginas):
         h = _get(f"{GOB}/economia/finanzas/noticias" + (f"?page={p}" if p else "")).text
+        print(f"  noticias de Finanzas, página {p}", flush=True)
         items = re.findall(r'<a[^>]+href="(/noticias/[^"]+)"[^>]*>(.*?)</a>', h, re.S)
         if not items:
             break
@@ -266,8 +283,13 @@ def noticias_finanzas(hasta, paginas=14):
     return out
 
 
+VERSION_TESORO = 2
+
+
 def actualizar_tesoro():
     doc = leer("tesoro.json", {"llamados": [], "resultados": [], "calendario": []})
+    if doc.get("version") != VERSION_TESORO:       # cambió el lector: se vuelven a leer los comunicados
+        doc = {"llamados": [], "resultados": [], "calendario": doc.get("calendario", []), "version": VERSION_TESORO}
     hoy = ahora().date()
     cal = []
     for anio in (hoy.year, hoy.year + 1):
@@ -278,11 +300,14 @@ def actualizar_tesoro():
     if cal:
         doc["calendario"] = cal
     vistos = {x["url"] for x in doc["llamados"] + doc["resultados"]}
-    desde = date(hoy.year - 1, 7, 1) if not vistos else hoy - timedelta(days=60)
+    desde = date(hoy.year - 1, 7, 1) if not doc.get("completo") else hoy - timedelta(days=60)
     try:
-        for n in noticias_finanzas(desde):
-            if n["url"] in vistos:
-                continue
+        nuevos = [n for n in noticias_finanzas(desde) if n["url"] not in vistos]
+        print(f"Tesoro: {len(nuevos)} comunicados nuevos para leer", flush=True)
+        for k, n in enumerate(sorted(nuevos, key=lambda n: n["fecha"], reverse=True)):
+            if not queda_tiempo(margen=4 * 60):     # deja tiempo para ONs y suscripciones
+                print(f"Tesoro: quedan {len(nuevos) - k} para la próxima corrida", flush=True)
+                break
             try:
                 h = _get(n["url"]).text
                 if n["tipo"] == "resultado":
@@ -296,7 +321,9 @@ def actualizar_tesoro():
                 vistos.add(n["url"])
                 time.sleep(1)
             except Exception as e:
-                print(f"Tesoro {n['url']}: {e}")
+                print(f"Tesoro {n['url']}: {e}", flush=True)
+        else:
+            doc["completo"] = True
     except Exception as e:
         print(f"Noticias de Finanzas: {e}")
     doc["llamados"].sort(key=lambda x: x["fecha"], reverse=True)
@@ -424,6 +451,8 @@ def actualizar_suscripciones():
                        [d for e in emisiones if e["resultado"] for d in e["avisos"] + [e["resultado"]]]
     pend = [d for d in abiertas_primero if not os.path.exists(os.path.join(carpeta, f"{d['id']}.{d['ext']}"))]
     for i, d in enumerate(pend[:PDF_POR_VUELTA]):
+        if i and not queda_tiempo(margen=90):
+            break
         if i:
             time.sleep(PAUSA_PDF)
         try:
