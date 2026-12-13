@@ -3,10 +3,10 @@ Licitaciones: Tesoro Nacional y emisiones privadas (ONs).
 
 - Tesoro: cronograma oficial, llamados y resultados publicados por la Secretaría de Finanzas
   en argentina.gob.ar (se guarda el historial de cada licitación del año).
-- ONs: colocaciones informadas a la CNV (régimen general y PyME) y avisos de suscripción
-  publicados en BYMA. Los PDF de los avisos se copian a data/pdf/ porque BYMA no deja enlazarlos.
+- ONs: licitaciones de A3 Mercados (próximas, en curso y resultados con tasa/margen de corte),
+  colocaciones informadas a la CNV (régimen general y PyME) y avisos de suscripción publicados en BYMA. Los PDF de los avisos se copian a data/pdf/ porque BYMA no deja enlazarlos.
 
-Genera data/tesoro.json, data/ons.json y data/suscripciones.json. Uso:
+Genera data/tesoro.json, data/a3.json, data/ons.json y data/suscripciones.json. Uso:
     python scripts/licitaciones.py
 """
 import html
@@ -378,6 +378,108 @@ def actualizar_ons():
     print(f"ONs: {len(doc['colocaciones'])} colocaciones")
 
 
+# ------------------------------------------------------------------ ONs en A3 Mercados (licitaciones)
+A3API = "https://api.marketdata.mae.com.ar/api/mercado/licitacionesporestado/Todos?oTitulo="
+A3H = {**UA, "Origin": "https://marketdata.mae.com.ar", "Referer": "https://marketdata.mae.com.ar/licitaciones",
+       "Accept": "application/json"}
+ESTADO_A3 = {"P": "proxima", "A": "en_curso", "F": "finalizada"}
+
+
+def _iso_art(z):
+    """'2026-12-10T13:00:00Z' -> '2026-12-10T10:00' (hora de Argentina)"""
+    if not z:
+        return None
+    try:
+        d = datetime.strptime(z[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).astimezone(ART)
+        return d.strftime("%Y-%m-%dT%H:%M")
+    except ValueError:
+        return None
+
+
+def _corte(txt):
+    """'MARGEN DE CORTE: 5.00%' -> ('Margen', 5.0, '%') · 'PRECIO DE CORTE: 0.9866' -> ('Precio', 0.9866, '')"""
+    t = re.sub(r"\s+", " ", txt or "").strip()
+    m = re.match(r"(MARGEN|TASA|PRECIO)\w*\s*DE CORTE:\s*([\d.,]+)?\s*(%)?", t, re.I)
+    if not m or not m.group(2):
+        return None
+    v = m.group(2)
+    v = float(v.replace(",", ".")) if v.count(".") <= 1 else float(v.replace(".", "").replace(",", "."))
+    return {"tipo": m.group(1).capitalize(), "valor": v, "pct": bool(m.group(3))}
+
+
+def _duration(txt):
+    m = re.search(r"([\d.,]+)\s*(A[ÑN]OS?|MESES|MES|D[IÍ]AS)", (txt or "").upper())
+    if not m:
+        return None
+    v = float(m.group(1).replace(",", "."))
+    u = m.group(2)
+    return round(v / 12 if u.startswith("MES") else v / 365 if u.startswith("D") else v, 2)
+
+
+def _clase(titulo):
+    m = re.findall(r"\b((?:CLASE|SERIE)\s+[0-9IVXLC]+[A-Z]?)\b", titulo.upper())
+    return " ".join(x.split()[0].capitalize() + " " + x.split()[1] for x in m) if m else ""
+
+
+def normalizar_a3(x, est):
+    tipo = x.get("tipo") or ""
+    tit = re.sub(r"\s+", " ", x.get("titulo") or "").strip()
+    moneda = (x.get("moneda") or "").upper()
+    moneda = "USD linked" if "LINK" in moneda else "USD" if "USD" in moneda else "ARS" if "ARS" in moneda or "PESO" in moneda else moneda
+    amp = re.sub(r"\s+", " ", (x.get("ampliableHasta") or "")).strip()
+    return {
+        "id": x["id"], "estado": ESTADO_A3[est], "titulo": tit,
+        "emisor": re.sub(r"\s+", " ", x.get("emisor") or "").strip(), "clase": _clase(tit),
+        "regimen": "PyME" if re.search(r"IMPACTO|PYME", tipo + " " + tit, re.I) else "General",
+        "vcp": "VCP" in tit.upper(),
+        "moneda": moneda, "inicio": _iso_art(x.get("fechaInicio")), "fin": _iso_art(x.get("fechaFin")),
+        "liquidacion": (_iso_art(x.get("fechaLiquidacion")) or "")[:10] or None,
+        "vencimiento": (_iso_art(x.get("fechaVencimiento")) or "")[:10] or None,
+        "a_licitar": x.get("montoaLicitar") or None,
+        "ampliable": None if not amp or amp.upper() == "NO AMPLIABLE" else amp,
+        "licita": (x.get("variableLicitar") or "").strip().capitalize() or None,
+        "adjudicado": x.get("monto_Adjudicado") or None,
+        "corte": _corte(x.get("valor_Corte")), "duration": _duration(x.get("duration")),
+        "sistema": x.get("sistema_Adjudicacion") or None,
+        "colocadores": re.sub(r"\s+", " ", x.get("colocador") or "").strip() or None,
+        "observaciones": re.sub(r"\s+", " ", x.get("observaciones") or "").strip() or None,
+    }
+
+
+def actualizar_a3():
+    doc = leer("a3.json", {"licitaciones": []})
+    por_id = {x["id"]: x for x in doc["licitaciones"]}
+    hoy = ahora().date()
+    filtro = {"fechaDesde": (hoy - timedelta(days=30)).isoformat(), "fechaHasta": (hoy + timedelta(days=60)).isoformat()}
+    vistos = set()
+    for est in ("F", "A", "P"):      # el último estado que se lee manda
+        try:
+            r = requests.get(A3API + requests.utils.quote(json.dumps({"estado": est, **filtro}, separators=(",", ":"))),
+                             headers=A3H, timeout=(10, 30))
+            r.raise_for_status()
+            datos = r.json()
+        except Exception as e:
+            print(f"A3 {est}: {e}", flush=True)
+            continue
+        for x in datos:
+            if not re.search(r"\bON\b|VCP", (x.get("tipo") or "") + " " + (x.get("titulo") or "")):
+                continue
+            por_id[x["id"]] = normalizar_a3(x, est)
+            vistos.add(x["id"])
+        time.sleep(1)
+    # lo que estaba como próximo/en curso y ya no figura se da por finalizado (o suspendido)
+    for i, x in por_id.items():
+        if i not in vistos and x["estado"] != "finalizada" and (x.get("fin") or "") < ahora().strftime("%Y-%m-%dT%H:%M"):
+            x["estado"] = "finalizada"
+    corte = (hoy - timedelta(days=400)).isoformat()
+    doc["licitaciones"] = sorted([x for x in por_id.values() if (x.get("inicio") or "9") >= corte],
+                                 key=lambda x: x.get("inicio") or "", reverse=True)
+    doc["actualizado"] = ahora().isoformat(timespec="seconds")
+    guardar("a3.json", doc)
+    n = {e: sum(1 for x in doc["licitaciones"] if x["estado"] == e) for e in ESTADO_A3.values()}
+    print(f"A3: {n}", flush=True)
+
+
 # ------------------------------------------------------------------ suscripciones (BYMA)
 SUSC = re.compile(r"aviso (complementario )?de suscripci[oó]n", re.I)
 RESULT = re.compile(r"resultado de colocaci[oó]n", re.I)
@@ -481,7 +583,7 @@ def actualizar_suscripciones():
 
 
 if __name__ == "__main__":
-    for paso in (actualizar_tesoro, actualizar_ons, actualizar_suscripciones):
+    for paso in (actualizar_a3, actualizar_ons, actualizar_suscripciones, actualizar_tesoro):
         try:
             paso()
         except Exception as e:
