@@ -19,6 +19,10 @@
   .saltos{display:flex;gap:8px;padding:14px 28px 0}
   .saltos a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;text-decoration:none;color:var(--mut)}
   .saltos a:hover{color:var(--txt);border-color:var(--acc)}
+  .saltos a.on{color:var(--txt);border-color:var(--acc);background:var(--chip);font-weight:600}
+  section.bloque[hidden]{display:none}
+  .histbox{overflow:auto;max-height:260px}
+  #hist > thead th{position:sticky;top:0;background:var(--panel);z-index:1}
   section.bloque{padding:18px 28px 6px}
   h2.sec{display:flex;align-items:center;gap:10px;margin:6px 0 14px;font-size:15px;letter-spacing:1px;text-transform:uppercase}
   h2.sec small{color:var(--mut);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400}
@@ -149,7 +153,7 @@
     <h3>Historial <span class="der mut chico">Tocá una licitación para ver sus instrumentos</span></h3>
     <div class="leyenda"><span><i style="background:var(--line2)"></i>Ofertado</span><span><i style="background:var(--acc)"></i>Adjudicado</span><span>· billones de pesos (valor efectivo)</span></div>
     <svg class="barras" id="barras" viewBox="0 0 1000 170" preserveAspectRatio="none"></svg>
-    <div class="scroll"><table class="hist" id="hist"></table></div>
+    <div class="histbox" id="histbox"><table class="hist" id="hist"></table></div>
   </div>
 </section>
 
@@ -171,6 +175,35 @@
     <div class="tablaons"><table id="colocs"></table></div>
   </div>
 </section>
+
+<script>
+// solapas Tesoro / ONs: se muestra solo la sección elegida
+(function(){
+  const links = [...document.querySelectorAll(".saltos a")], secs = ["tesoro","ons"];
+  function ver(id, guardar){
+    if(!secs.includes(id)) id = "tesoro";
+    secs.forEach(s => document.getElementById(s).hidden = s!==id);
+    links.forEach(a => a.classList.toggle("on", a.getAttribute("href")==="#"+id));
+    if(guardar) history.replaceState(null, "", "#"+id);
+    altoHist();
+  }
+  links.forEach(a => a.addEventListener("click", e => { e.preventDefault(); ver(a.getAttribute("href").slice(1), true); }));
+  window.addEventListener("hashchange", () => ver(location.hash.slice(1)));
+  ver(location.hash.slice(1));
+})();
+// historial del Tesoro: se ven 5 renglones y el resto se recorre con la ruedita
+function alto5(box, tabla, fila){
+  const th = box && box.querySelector(tabla+" > thead");
+  if(!th || !box.offsetParent) return;
+  const filas = [...box.querySelectorAll(tabla+" > tbody > "+fila)].slice(0,5);
+  if(filas.length) box.style.maxHeight = (th.offsetHeight + filas.reduce((a,r)=>a+r.offsetHeight,0) + (box.offsetHeight - box.clientHeight) + 2) + "px";  // + barra horizontal si la hay
+}
+function altoHist(){
+  alto5(document.getElementById("histbox"), "#hist", "tr.lic");
+}
+new MutationObserver(() => altoHist()).observe(document.getElementById("hist"), {childList:true});
+window.addEventListener("resize", altoHist);
+</script>
 
 <footer>
   Fuentes: Secretaría de Finanzas (argentina.gob.ar) para cronograma, llamados y resultados del Tesoro; A3 Mercados para las licitaciones de ONs (fechas, montos, tasa o margen de corte); BYMA para los avisos de suscripción y resultado; CNV para las colocaciones.
